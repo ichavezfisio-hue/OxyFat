@@ -471,7 +471,7 @@ async def run_analysis(event):
                 
             try:
                 gc_data = np.column_stack((fat_interp, smo2_interp))
-                gc_res = grangercausalitytests(gc_data, maxlag=[1], verbose=False)
+                gc_res = grangercausalitytests(gc_data, maxlag=[3], verbose=False)
                 granger_p = gc_res[1][0]['ssr_ftest'][1]
             except:
                 granger_p = np.nan
