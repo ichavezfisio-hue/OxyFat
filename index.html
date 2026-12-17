@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OxyFat Pro: Advanced Kinetics v19.0</title>
+    <title>OxyFat Pro: Advanced Kinetics v19.4</title>
     
     <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
     <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
@@ -18,20 +18,25 @@
         .header-title { color: #d63384; font-weight: 900; margin-bottom: 5px; letter-spacing: -1px; font-size: 2.5rem; }
         .header-title span { color: #0dcaf0; }
         .header-subtitle { color: #6c757d; font-size: 1.1rem; margin-bottom: 20px; font-weight: 500; }
-        .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: end; }
-        .btn-run { background: #212529; color: white; font-weight: bold; padding: 10px 25px; border-radius: 8px; width: 100%; font-size: 1.1rem; transition: 0.3s; cursor: pointer; border: none; }
+        .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 15px; align-items: end; }
+        .btn-run { background: #212529; color: white; font-weight: bold; padding: 10px 25px; border-radius: 8px; width: 100%; font-size: 1.05rem; transition: 0.3s; cursor: pointer; border: none; }
         .btn-run:hover { background: #495057; color: white; }
         .btn-export { background: #198754; color: white; font-weight: bold; padding: 8px 20px; border-radius: 8px; border: none; transition: 0.3s; font-size: 0.95rem; cursor: pointer; text-decoration: none; }
         .btn-export:hover { background: #146c43; color: white; }
         .loader { display: none; margin-top: 15px; font-weight: bold; color: #d63384; text-align: center; }
         .table-responsive { max-height: 600px; overflow-y: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
-        th { background: #f8f9fa; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #dee2e6; padding: 10px; text-align: center; color: #495057; font-size: 0.75rem;}
-        td { border: 1px solid #dee2e6; padding: 8px; text-align: center; font-size: 0.75rem;}
+        th { background: #f8f9fa; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #dee2e6; padding: 10px; text-align: center; color: #495057; font-size: 0.75rem; }
+        td { border: 1px solid #dee2e6; padding: 8px; text-align: center; font-size: 0.75rem; }
         .plot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 20px; margin-top: 20px; }
         .plot-card { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px; text-align: center; position: relative; }
         .plot-card img { max-width: 100%; height: auto; border-radius: 4px; }
         .poor-fit-row { background-color: #fff3cd !important; color: #856404; font-weight: bold; }
+        .subj-selector-box { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 15px; }
+        .subj-pill-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .subj-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 20px; border: 1px solid #ced4da; background: white; font-size: 0.82rem; font-weight: 600; cursor: pointer; user-select: none; transition: 0.15s; }
+        .subj-pill:hover { border-color: #0dcaf0; background: #f1fcff; }
+        .subj-pill.poor-pill { border-color: #ffc107; background: #fffdf5; color: #856404; }
     </style>
 
     <py-config>
@@ -42,12 +47,12 @@
 
 <div class="app-container">
     <div class="card text-center">
-        <h1 class="header-title">Oxy<span>Fat</span> Pro v19.0</h1>
-        <p class="header-subtitle">Curve-to-Curve Thresholding | 500-Point Causality Sync | Hyper-Clean Graphing</p>
+        <h1 class="header-title">Oxy<span>Fat</span> Pro v19.4</h1>
+        <p class="header-subtitle">Curve-to-Curve Thresholding | Detrended 5s Bidirectional Granger Causality | Manual Cohort Builder</p>
     </div>
 
     <div class="card">
-        <h5 class="mb-3">1. Upload Datasets & Configure Protocol</h5>
+        <h5 class="mb-3">1. Upload Datasets &amp; Configure Protocol</h5>
         <div class="row g-3">
             <div class="col-md-6">
                 <label class="form-label" style="color: #d63384; font-weight: bold;">Upload Fat Oxidation (CSV)</label>
@@ -63,6 +68,13 @@
         
         <div class="config-grid">
             <div>
+                <label class="form-label">Workload Metric &amp; Units</label>
+                <select id="workload_metric" class="form-select">
+                    <option value="Speed [km/h]" selected>Speed [km/h]</option>
+                    <option value="Power output [watts]">Power output [watts]</option>
+                </select>
+            </div>
+            <div>
                 <label class="form-label">Start Speed / Wattage</label>
                 <input type="number" id="start_speed" class="form-control" value="4" step="0.1">
             </div>
@@ -75,8 +87,16 @@
                 <input type="number" id="stage_duration" class="form-control" value="180" step="1">
             </div>
             <div>
+                <label class="form-label">Granger Lag Criterion (1–3)</label>
+                <select id="granger_lag" class="form-select">
+                    <option value="1" selected>Lag 1 (5s)</option>
+                    <option value="2">Lag 2 (10s)</option>
+                    <option value="3">Lag 3 (15s)</option>
+                </select>
+            </div>
+            <div>
                 <label class="form-label">Group Graph Subjects</label>
-                <input type="text" id="group_subjects" class="form-control" placeholder="Blank for All (e.g. SS01, SS02)">
+                <input type="text" id="group_subjects" class="form-control" placeholder="Blank for All Valid (e.g. SS01, SS02)">
             </div>
             <div class="d-flex flex-column justify-content-end">
                 <div class="form-check mb-2">
@@ -88,26 +108,59 @@
                 <button id="btn_run" class="btn-run">Run Iterative Robust Pipeline</button>
             </div>
         </div>
-        <div id="loader" class="loader">⚙️ Running 2-Pass Stage Pruning, 500-Point Curve-to-Curve Models & Thresholds... (~60s)</div>
+
+        <div id="pre_subject_selector_box" class="subj-selector-box mt-3" style="display: none;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong style="font-size: 0.9rem;">Pre-Select Subjects for Cohort Graph:</strong>
+                    <small class="text-muted ms-1">(Or toggle freely after running)</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="preSelectAll(true)">Select All</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="preSelectAll(false)">Clear All</button>
+                </div>
+            </div>
+            <div id="pre_subject_pills" class="subj-pill-grid"></div>
+        </div>
+
+        <div id="loader" class="loader">⚙️ Running 2-Pass Stage Pruning, Detrended 5s Bidirectional Causality &amp; Thresholds...</div>
     </div>
 
     <div id="results_container" style="display: none;">
         <div class="card">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="mb-0">2. Morphological Analytics & Sync Statistics</h5>
+                <h5 class="mb-0">2. Morphological Analytics &amp; Sync Statistics</h5>
                 <a id="btn_csv_export" class="btn-export">📥 Download Data (CSV)</a>
             </div>
             <div class="table-responsive">
-                <table id="results_table" class="table table-hover">
-                    </table>
+                <table id="results_table" class="table table-hover"></table>
             </div>
         </div>
 
         <div class="card">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5>3. Cohort Summary (Load-Based X-Axis)</h5>
+                <div>
+                    <h5 id="cohort_section_title" class="mb-0">3. Cohort Summary (Selected Subjects)</h5>
+                    <small class="text-muted">Check or uncheck subjects below to update the Cohort Graph instantaneously.</small>
+                </div>
                 <button onclick="downloadGrouped()" class="btn-export">📸 Save Grouped Graph</button>
             </div>
+
+            <div id="cohort_selector_panel" class="subj-selector-box mb-3" style="display: none;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <strong style="font-size: 0.92rem;">Include in Cohort Graph:</strong>
+                        <span id="cohort_selected_count" class="badge bg-dark">Selected: 0 / 0</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="btn_cohort_valid" class="btn btn-sm btn-outline-success">Select All Valid</button>
+                        <button type="button" id="btn_cohort_all" class="btn btn-sm btn-outline-primary">Select All Subjects</button>
+                        <button type="button" id="btn_cohort_none" class="btn btn-sm btn-outline-secondary">Clear All</button>
+                    </div>
+                </div>
+                <div id="cohort_subject_pills" class="subj-pill-grid"></div>
+            </div>
+
             <div id="group_plot_container" style="margin-bottom: 30px; padding: 10px; background: white;"></div>
             
             <hr>
@@ -115,13 +168,93 @@
                 <h5 class="mb-0">4. Individual Profiles (Time-Based X-Axis)</h5>
                 <button onclick="downloadIndividuals()" class="btn-export">📸 Save All Individual Graphs</button>
             </div>
-            <div class="plot-grid" id="plots_container" style="padding: 10px; background: white;">
-                </div>
+            <div class="plot-grid" id="plots_container" style="padding: 10px; background: white;"></div>
         </div>
     </div>
 </div>
 
 <script>
+    let detectedCsvSubjects = [];
+
+    function parseCsvHeaders(text) {
+        const firstLine = text.split(/\r?\n/).find(line => line.trim().length > 0);
+        if (!firstLine) return [];
+        return firstLine.split(',').map(h => h.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    }
+
+    async function refreshPreSubjectSelector() {
+        const fatInput = document.getElementById('fat_file');
+        const smo2Input = document.getElementById('smo2_file');
+        if (!fatInput.files.length && !smo2Input.files.length) return;
+
+        let fatCols = [];
+        let smo2Cols = [];
+
+        if (fatInput.files.length) {
+            const fatText = await fatInput.files[0].text();
+            const headers = parseCsvHeaders(fatText);
+            fatCols = headers.slice(1);
+        }
+        if (smo2Input.files.length) {
+            const smo2Text = await smo2Input.files[0].text();
+            const headers = parseCsvHeaders(smo2Text);
+            smo2Cols = headers.slice(1);
+        }
+
+        if (fatCols.length && smo2Cols.length) {
+            const smo2Set = new Set(smo2Cols);
+            detectedCsvSubjects = fatCols.filter(c => smo2Set.has(c));
+        } else {
+            detectedCsvSubjects = fatCols.length ? fatCols : smo2Cols;
+        }
+
+        const box = document.getElementById('pre_subject_selector_box');
+        const pills = document.getElementById('pre_subject_pills');
+        if (!detectedCsvSubjects.length) {
+            box.style.display = 'none';
+            return;
+        }
+
+        const rawText = document.getElementById('group_subjects').value.trim();
+        const manualSet = rawText ? new Set(rawText.split(',').map(s => s.trim()).filter(Boolean)) : null;
+
+        pills.innerHTML = detectedCsvSubjects.map(subj => {
+            const checked = manualSet ? manualSet.has(subj) : true;
+            return `<label class="subj-pill"><input type="checkbox" class="pre-subj-cb form-check-input m-0" value="${subj}" ${checked ? 'checked' : ''} onchange="syncPreCheckboxesToText()"> <span>${subj}</span></label>`;
+        }).join('');
+        box.style.display = 'block';
+    }
+
+    function syncPreCheckboxesToText() {
+        const cbs = Array.from(document.querySelectorAll('.pre-subj-cb'));
+        const checked = cbs.filter(cb => cb.checked).map(cb => cb.value);
+        const textInput = document.getElementById('group_subjects');
+        if (checked.length === cbs.length || checked.length === 0) {
+            textInput.value = '';
+        } else {
+            textInput.value = checked.join(', ');
+        }
+    }
+
+    function preSelectAll(state) {
+        document.querySelectorAll('.pre-subj-cb').forEach(cb => { cb.checked = state; });
+        syncPreCheckboxesToText();
+    }
+
+    document.getElementById('fat_file').addEventListener('change', refreshPreSubjectSelector);
+    document.getElementById('smo2_file').addEventListener('change', refreshPreSubjectSelector);
+    document.getElementById('group_subjects').addEventListener('input', () => {
+        const rawText = document.getElementById('group_subjects').value.trim();
+        const cbs = document.querySelectorAll('.pre-subj-cb');
+        if (!cbs.length) return;
+        if (!rawText) {
+            cbs.forEach(cb => { cb.checked = true; });
+        } else {
+            const set = new Set(rawText.split(',').map(s => s.trim()).filter(Boolean));
+            cbs.forEach(cb => { cb.checked = set.has(cb.value); });
+        }
+    });
+
     function downloadGrouped() {
         const el = document.getElementById('group_plot_container');
         html2canvas(el, { scale: 2, backgroundColor: "#ffffff" }).then(canvas => {
@@ -150,13 +283,23 @@ from pyodide.ffi import create_proxy
 import pandas as pd
 import numpy as np
 from scipy.optimize import curve_fit
-from scipy.stats import norm, skew, kurtosis, pearsonr
+from scipy.stats import norm, skew, kurtosis
 import statsmodels.api as sm
 from statsmodels.tsa.stattools import grangercausalitytests
 import matplotlib.pyplot as plt
 import io, base64
 import warnings
 warnings.filterwarnings('ignore')
+
+ANALYZED_CACHE = {
+    "models": [],
+    "start_speed": 4.0,
+    "increment": 1.0,
+    "duration": 180.0,
+    "workload_label": "Speed [km/h]",
+    "unit_short": "km/h",
+    "rel_peak_label": "Relative Workload (%Vpeak)"
+}
 
 def time_to_speed(time_sec, start_s, inc_s, duration_s):
     stages = time_sec / duration_s
@@ -177,11 +320,12 @@ def piecewise_3seg(x, x1, x2, y0, k1, k2, k3):
 
 def compute_fit_metrics(y_true, y_pred, k_params=4):
     n = len(y_true)
-    if n <= k_params: return 0, np.nan, np.nan
+    if n <= k_params:
+        return 0.0, np.nan, np.nan
     
     sse = np.sum((y_true - y_pred)**2)
     sst = np.sum((y_true - np.mean(y_true))**2)
-    r2 = 1 - (sse / sst) if sst != 0 else 0
+    r2 = 1 - (sse / sst) if sst != 0 else 0.0
     adj_r2 = 1 - (1 - r2) * (n - 1) / (n - k_params)
     aic = n * np.log(sse / n) + 2 * k_params if sse > 0 else np.nan
     
@@ -189,7 +333,7 @@ def compute_fit_metrics(y_true, y_pred, k_params=4):
     med = np.median(residuals)
     signs = np.sign(residuals - med)
     signs = signs[signs != 0]
-    runs = 1 + np.sum(signs[1:] != signs[:-1])
+    runs = 1 + np.sum(signs[1:] != signs[:-1]) if len(signs) > 0 else 0
     n1 = np.sum(signs > 0)
     n2 = np.sum(signs < 0)
     
@@ -209,7 +353,7 @@ def robust_polyfit_sm(x, y, deg):
         rlm_model = sm.RLM(y, X, M=sm.robust.norms.HuberT())
         rlm_results = rlm_model.fit()
         return rlm_results.params
-    except:
+    except Exception:
         return np.polyfit(x, y, deg)
 
 def advanced_artifact_filter(df, time_col, stage_duration, metric_type='fat'):
@@ -238,7 +382,9 @@ def advanced_artifact_filter(df, time_col, stage_duration, metric_type='fat'):
                     window_str = f'{int(stage_duration)}s'
                     
                     rolling_median = s_time.rolling(window=window_str, center=True, min_periods=1).median()
-                    rolling_mad = s_time.rolling(window=window_str, center=True, min_periods=1).apply(lambda x: np.median(np.abs(x - np.median(x))), raw=True)
+                    rolling_mad = s_time.rolling(window=window_str, center=True, min_periods=1).apply(
+                        lambda x: np.median(np.abs(x - np.median(x))), raw=True
+                    )
                     
                     lower_bound = (rolling_median - (3 * 1.4826 * rolling_mad)).values
                     upper_bound = (rolling_median + (3 * 1.4826 * rolling_mad)).values
@@ -252,9 +398,7 @@ def advanced_artifact_filter(df, time_col, stage_duration, metric_type='fat'):
                 is_dropped = s_orig.notna() & s_aligned.isna()
                 df_outliers[col] = s_orig[is_dropped]
                 
-                dropped_count = is_dropped.sum()
-                outlier_counts[col] = dropped_count
-
+                outlier_counts[col] = is_dropped.sum()
                 df_clean[col] = s_aligned
             else:
                 outlier_counts[col] = 0
@@ -263,19 +407,190 @@ def advanced_artifact_filter(df, time_col, stage_duration, metric_type='fat'):
 
 def smooth_curve_5s(t, y):
     s = pd.Series(y, index=pd.to_timedelta(t, unit='s'))
-    smoothed = s.rolling('5s', min_periods=1).mean().values
-    return smoothed
+    return s.rolling('5s', min_periods=1).mean().values
+
+def compute_granger_causality(target_series, cause_series, lag=1):
+    try:
+        if len(target_series) <= (2 * lag + 5):
+            return np.nan, np.nan
+        if np.std(target_series) == 0 or np.std(cause_series) == 0:
+            return np.nan, np.nan
+
+        gc_data = np.column_stack((target_series, cause_series))
+        gc_res = grangercausalitytests(gc_data, maxlag=[lag], verbose=False)
+        test_dict, models = gc_res[lag]
+        ols_r, ols_u, _ = models
+
+        p_val = float(test_dict['ssr_ftest'][1])
+        rss_r = float(ols_r.ssr)
+        rss_u = float(ols_u.ssr)
+
+        if rss_r <= 0 or not np.isfinite(rss_r) or not np.isfinite(rss_u):
+            return np.nan, np.nan
+
+        partial_r2 = float(np.clip((rss_r - rss_u) / rss_r, 0.0, 1.0))
+        x_coefs = ols_u.params[lag:2 * lag]
+        sign = 1.0 if np.sum(x_coefs) >= 0 else -1.0
+        r_gc = float(sign * np.sqrt(partial_r2))
+        return r_gc, p_val
+    except Exception:
+        return np.nan, np.nan
+
+def render_cohort_plot(event=None):
+    all_models = ANALYZED_CACHE["models"]
+    if len(all_models) == 0:
+        js.document.getElementById("group_plot_container").innerHTML = (
+            "<div class='alert alert-warning text-center mb-0'>No analyzed subjects available for the cohort summary plot.</div>"
+        )
+        return
+
+    checkboxes = js.document.querySelectorAll(".cohort-subj-cb")
+    selected_set = set()
+    for cb in checkboxes:
+        if cb.checked:
+            selected_set.add(cb.value)
+
+    selected_models = [m for m in all_models if m['subj'] in selected_set]
+    excluded_count = len(all_models) - len(selected_models)
+    n_selected = len(selected_models)
+
+    count_badge = js.document.getElementById("cohort_selected_count")
+    if count_badge:
+        count_badge.innerText = f"Selected: {n_selected} / {len(all_models)} subjects"
+
+    if n_selected == 0:
+        js.document.getElementById("group_plot_container").innerHTML = (
+            "<div class='alert alert-warning text-center mb-0'>"
+            "No subjects are currently selected for the Cohort Graph. Check at least one subject above to generate the aggregate plot."
+            "</div>"
+        )
+        return
+
+    start_speed = ANALYZED_CACHE["start_speed"]
+    increment = ANALYZED_CACHE["increment"]
+    duration = ANALYZED_CACHE["duration"]
+    workload_label = ANALYZED_CACHE["workload_label"]
+    unit_short = ANALYZED_CACHE["unit_short"]
+    rel_peak_label = ANALYZED_CACHE["rel_peak_label"]
+
+    u_grid = np.linspace(0.0, 1.0, 500)
+    group_fat = []
+    group_smo2 = []
+    start_workloads = []
+    end_workloads = []
+    start_rel_pcts = []
+
+    for m in selected_models:
+        t_subj = m['min_t'] + u_grid * (m['max_t'] - m['min_t'])
+        w_start = time_to_speed(m['min_t'], start_speed, increment, duration)
+        w_end = time_to_speed(m['max_t'], start_speed, increment, duration)
+        start_workloads.append(w_start)
+        end_workloads.append(w_end)
+        start_rel_pcts.append(100.0 * (w_start / w_end) if w_end > 0 else 0.0)
+
+        f_curve = np.clip(m['fat_func'](t_subj).astype(float), 0.0, 2.5)
+        s_curve = np.clip(m['poly_smo2'](t_subj).astype(float), 0.0, 100.0)
+
+        group_fat.append(f_curve)
+        group_smo2.append(s_curve)
+
+    group_fat = np.array(group_fat)
+    group_smo2 = np.array(group_smo2)
+
+    mean_w_start = float(np.mean(start_workloads))
+    mean_w_end = float(np.mean(end_workloads))
+    sd_w_end = float(np.std(end_workloads))
+    global_s = mean_w_start + u_grid * (mean_w_end - mean_w_start)
+
+    mean_pct_start = float(np.mean(start_rel_pcts))
+    rel_w_grid = mean_pct_start + u_grid * (100.0 - mean_pct_start)
+
+    mean_fat = np.mean(group_fat, axis=0)
+    std_fat = np.std(group_fat, axis=0)
+
+    mean_smo2 = np.mean(group_smo2, axis=0)
+    std_smo2 = np.std(group_smo2, axis=0)
+
+    fig_grp, (ax_g1, ax_r1) = plt.subplots(1, 2, figsize=(16, 5.2))
+
+    # --- Left Panel (A): Absolute Workload (Dropout-Free Alignment on Speed / Wattage Axis) ---
+    ax_g1.set_xlabel(workload_label, fontweight='bold', fontsize=11)
+    ax_g1.set_ylabel('Fat oxidation (g/min)', color='#d63384', fontweight='bold', fontsize=11)
+    line_fat, = ax_g1.plot(global_s, mean_fat, color='#d63384', linewidth=3.5, label=f"FATox Mean ± SD (n={n_selected})")
+    ax_g1.fill_between(global_s, np.maximum(0.0, mean_fat - std_fat), mean_fat + std_fat, color='#d63384', alpha=0.15)
+    ax_g1.tick_params(axis='y', labelcolor='#d63384')
+    ax_g1.grid(True, linestyle='--', alpha=0.25)
+
+    ax_g2 = ax_g1.twinx()
+    ax_g2.set_ylabel('SmO2 (%)', color='#0dcaf0', fontweight='bold', fontsize=11)
+    line_smo2, = ax_g2.plot(global_s, mean_smo2, color='#0dcaf0', linewidth=3.5, label=f"SmO2 Mean ± SD (n={n_selected})")
+    ax_g2.fill_between(global_s, np.maximum(0.0, mean_smo2 - std_smo2), np.minimum(100.0, mean_smo2 + std_smo2), color='#0dcaf0', alpha=0.15)
+    ax_g2.tick_params(axis='y', labelcolor='#0dcaf0')
+
+    ax_g1.legend([line_fat, line_smo2], [line_fat.get_label(), line_smo2.get_label()], loc='upper right', fontsize='small', frameon=True)
+    ax_g1.set_title(f"A. Absolute Workload (Peak: {mean_w_end:.1f} ± {sd_w_end:.1f} {unit_short})", fontweight='bold', fontsize=11)
+
+    # --- Right Panel (B): Relative Workload (%Vpeak / %Wpeak) ---
+    ax_r1.set_xlabel(rel_peak_label, fontweight='bold', fontsize=11)
+    ax_r1.set_ylabel('Fat oxidation (g/min)', color='#d63384', fontweight='bold', fontsize=11)
+    r_line_fat, = ax_r1.plot(rel_w_grid, mean_fat, color='#d63384', linewidth=3.5, label=f"FATox Mean ± SD (100% n={n_selected})")
+    ax_r1.fill_between(rel_w_grid, np.maximum(0.0, mean_fat - std_fat), mean_fat + std_fat, color='#d63384', alpha=0.15)
+    ax_r1.tick_params(axis='y', labelcolor='#d63384')
+    ax_r1.grid(True, linestyle='--', alpha=0.25)
+
+    ax_r2 = ax_r1.twinx()
+    ax_r2.set_ylabel('SmO2 (%)', color='#0dcaf0', fontweight='bold', fontsize=11)
+    r_line_smo2, = ax_r2.plot(rel_w_grid, mean_smo2, color='#0dcaf0', linewidth=3.5, label=f"SmO2 Mean ± SD (100% n={n_selected})")
+    ax_r2.fill_between(rel_w_grid, np.maximum(0.0, mean_smo2 - std_smo2), np.minimum(100.0, mean_smo2 + std_smo2), color='#0dcaf0', alpha=0.15)
+    ax_r2.tick_params(axis='y', labelcolor='#0dcaf0')
+
+    ax_r1.legend([r_line_fat, r_line_smo2], [r_line_fat.get_label(), r_line_smo2.get_label()], loc='upper right', fontsize='small', frameon=True)
+    ax_r1.set_title(f"B. {rel_peak_label} (Constant n={n_selected})", fontweight='bold', fontsize=11)
+
+    plt.suptitle(
+        f"Cohort Aggregate Kinetics (Selected n={n_selected}; Excluded={excluded_count} | Peak: {mean_w_end:.1f} ± {sd_w_end:.1f} {unit_short})",
+        fontweight='bold', fontsize=12.5
+    )
+    fig_grp.tight_layout()
+
+    buf_grp = io.BytesIO()
+    plt.savefig(buf_grp, format='png', dpi=150)
+    buf_grp.seek(0)
+    img_grp_str = base64.b64encode(buf_grp.read()).decode('utf-8')
+    plt.close(fig_grp)
+
+    js.document.getElementById("group_plot_container").innerHTML = (
+        f"<div class='text-center'><img src='data:image/png;base64,{img_grp_str}' style='max-width:100%; border-radius:8px;'></div>"
+    )
+
+def set_cohort_selection_mode(mode):
+    valid_map = {m['subj']: (not m['poor_fit']) for m in ANALYZED_CACHE["models"]}
+    checkboxes = js.document.querySelectorAll(".cohort-subj-cb")
+    for cb in checkboxes:
+        subj = cb.value
+        if mode == "valid":
+            cb.checked = valid_map.get(subj, False)
+        elif mode == "all":
+            cb.checked = True
+        elif mode == "none":
+            cb.checked = False
+    render_cohort_plot()
 
 async def run_analysis(event):
     js.document.getElementById("loader").style.display = "block"
     js.document.getElementById("results_container").style.display = "none"
     js.document.getElementById("plots_container").innerHTML = ""
     js.document.getElementById("group_plot_container").innerHTML = ""
+    js.document.getElementById("cohort_selector_panel").style.display = "none"
     
     hide_raw = js.document.getElementById("hide_raw_data").checked
+    workload_label = js.document.getElementById("workload_metric").value
+    unit_short = "km/h" if "km/h" in workload_label else "W"
+    rel_peak_label = "Relative Workload (%Vpeak)" if "km/h" in workload_label else "Relative Workload (%Wpeak)"
+    js.document.getElementById("cohort_section_title").innerText = f"3. Cohort Summary — {workload_label} & {rel_peak_label}"
     
     group_subjs_raw = js.document.getElementById("group_subjects").value.strip()
-    group_subjs_list = [s.strip() for s in group_subjs_raw.split(',')] if group_subjs_raw else []
+    group_subjs_list = [s.strip() for s in group_subjs_raw.split(',') if s.strip()] if group_subjs_raw else []
     
     fat_file_list = js.document.getElementById("fat_file").files
     smo2_file_list = js.document.getElementById("smo2_file").files
@@ -298,19 +613,21 @@ async def run_analysis(event):
         start_speed = float(js.document.getElementById("start_speed").value)
         increment = float(js.document.getElementById("increment").value)
         duration = float(js.document.getElementById("stage_duration").value)
+        granger_lag = int(js.document.getElementById("granger_lag").value)
         
         df_fat_clean, fat_outliers_cnt, df_fat_outliers = advanced_artifact_filter(df_fat_raw, time_col, duration, metric_type='fat')
         df_smo2_clean, smo2_outliers_cnt, df_smo2_outliers = advanced_artifact_filter(df_smo2_raw, time_col, duration, metric_type='smo2')
         
         results = []
         plot_html = ""
-        valid_group_models = []
+        analyzed_models = []
         
         for subj in subjects:
             fat_data = df_fat_clean[[time_col, subj]].dropna()
             smo2_data = df_smo2_clean[[time_col, subj]].dropna()
             
-            if len(fat_data) < 5 or len(smo2_data) < 5: continue
+            if len(fat_data) < 5 or len(smo2_data) < 5:
+                continue
             
             t_fat_raw = fat_data[time_col].values
             y_fat_raw = fat_data[subj].values
@@ -356,14 +673,14 @@ async def run_analysis(event):
             
             # --- A. 2-PASS ITERATIVE ROBUST FATox MODELING ---
             poly_deg_fat = min(2, len(fat_stage_t) - 1)
-            if poly_deg_fat < 1: poly_deg_fat = 1
+            if poly_deg_fat < 1:
+                poly_deg_fat = 1
             
             p_fat_pre = robust_polyfit_sm(fat_stage_t, fat_stage_y, poly_deg_fat)
             y_pred_pre = np.poly1d(p_fat_pre)(fat_stage_t)
             
             resids = np.abs(fat_stage_y - y_pred_pre)
             mae = np.median(resids)
-            
             cutoff = max(0.05, 3.0 * mae)
             valid_stage_mask = resids <= cutoff
             
@@ -372,7 +689,6 @@ async def run_analysis(event):
                 
             fat_stage_t_clean = fat_stage_t[valid_stage_mask]
             fat_stage_y_clean = fat_stage_y[valid_stage_mask]
-            
             fat_stage_t_rejected = fat_stage_t[~valid_stage_mask]
             fat_stage_y_rejected = fat_stage_y[~valid_stage_mask]
 
@@ -380,7 +696,9 @@ async def run_analysis(event):
             poly_fat = np.poly1d(p_fat)
             
             y_fat_pred_clean = poly_fat(fat_stage_t_clean)
-            fat_adj_r2, fat_aic, fat_runs_p = compute_fit_metrics(fat_stage_y_clean, y_fat_pred_clean, k_params=poly_deg_fat+1)
+            fat_adj_r2, fat_aic, fat_runs_p = compute_fit_metrics(
+                fat_stage_y_clean, y_fat_pred_clean, k_params=poly_deg_fat + 1
+            )
             
             t_dense_fat = np.linspace(min(t_fat_raw), max(t_fat_raw), 500)
             fat_dense = poly_fat(t_dense_fat)
@@ -397,26 +715,37 @@ async def run_analysis(event):
             
             smo2_adj_r2, smo2_aic, smo2_runs_p = compute_fit_metrics(y_smo2_smooth, y_smo2_pred, k_params=4)
             
-            # Extract Peak and Nadir from the Robust Model
             smo2_peak_mod = np.max(smo2_dense)
             smo2_nadir_mod = np.min(smo2_dense)
             
             # --- C. VALIDATION GATE ---
-            poor_fit = (fat_adj_r2 < 0.65) or (smo2_adj_r2 < 0.65)
+            poor_fit = (
+                (not np.isfinite(fat_adj_r2)) or (not np.isfinite(smo2_adj_r2)) or
+                (fat_adj_r2 < 0.65) or (smo2_adj_r2 < 0.65)
+            )
+            status_label = "POOR FIT" if poor_fit else "Valid"
             
-            # --- D. METRICS EXTRACTION ---
+            # --- D. METRICS EXTRACTION (FATmin = time/workload where FATox becomes negligible / reaches 0) ---
             if not poor_fit:
-                fatmax_idx = np.argmax(fat_dense)
-                fatmax_t = t_dense_fat[fatmax_idx]
+                fatmax_idx = int(np.argmax(fat_dense))
+                fatmax_t = float(t_dense_fat[fatmax_idx])
                 
                 post_max_mask = t_dense_fat >= fatmax_t
-                if post_max_mask.any():
-                    fatmin_idx = np.argmin(fat_dense[post_max_mask]) + np.argmax(post_max_mask)
-                    fatmin_t = t_dense_fat[fatmin_idx]
+                negligible_mask = post_max_mask & (fat_dense <= 0.01)
+                if np.any(negligible_mask):
+                    first_neg_idx = int(np.where(negligible_mask)[0][0])
+                    if first_neg_idx > 0 and fat_dense[first_neg_idx - 1] > 0.0 and fat_dense[first_neg_idx] <= 0.0:
+                        y0, y1 = fat_dense[first_neg_idx - 1], fat_dense[first_neg_idx]
+                        t0, t1 = t_dense_fat[first_neg_idx - 1], t_dense_fat[first_neg_idx]
+                        fatmin_t = float(t0 + (0.0 - y0) * (t1 - t0) / (y1 - y0))
+                    else:
+                        fatmin_t = float(t_dense_fat[first_neg_idx])
+                    fatmin_s = time_to_speed(fatmin_t, start_speed, increment, duration)
                 else:
-                    fatmin_t = fatmax_t
+                    fatmin_t = np.nan
+                    fatmin_s = np.nan
                 
-                mfo_modeled = fat_dense[fatmax_idx]
+                mfo_modeled = float(fat_dense[fatmax_idx])
                 
                 zone_mask = fat_dense >= (0.90 * mfo_modeled)
                 zone_t_vals = t_dense_fat[zone_mask]
@@ -426,12 +755,11 @@ async def run_analysis(event):
                     z_start_t, z_end_t = np.nan, np.nan
                     
                 fatmax_s = time_to_speed(fatmax_t, start_speed, increment, duration)
-                fatmin_s = time_to_speed(fatmin_t, start_speed, increment, duration)
                 z_start_s = time_to_speed(z_start_t, start_speed, increment, duration)
                 z_end_s = time_to_speed(z_end_t, start_speed, increment, duration)
             else:
-                fatmax_t, fatmin_t, mfo_modeled, z_start_t, z_end_t = [np.nan]*5
-                fatmax_s, fatmin_s, z_start_s, z_end_s = [np.nan]*4
+                fatmax_t, fatmin_t, mfo_modeled, z_start_t, z_end_t = [np.nan] * 5
+                fatmax_s, fatmin_s, z_start_s, z_end_s = [np.nan] * 4
 
             # --- E. Curve-to-Curve Segmented Linear Regression Threshold Engine ---
             popt_seg = None
@@ -440,23 +768,24 @@ async def run_analysis(event):
                 x2_guess = np.percentile(t_dense_smo2, 66)
                 y0_guess = smo2_dense[0]
                 
-                popt, _ = curve_fit(piecewise_3seg, t_dense_smo2, smo2_dense, 
-                                    p0=[x1_guess, x2_guess, y0_guess, 0, -0.1, 0],
-                                    bounds=([t_dense_smo2.min(), t_dense_smo2.min(), -np.inf, -np.inf, -np.inf, -np.inf],
-                                            [t_dense_smo2.max(), t_dense_smo2.max(), np.inf, np.inf, np.inf, np.inf]),
-                                    maxfev=10000)
+                popt, _ = curve_fit(
+                    piecewise_3seg, t_dense_smo2, smo2_dense,
+                    p0=[x1_guess, x2_guess, y0_guess, 0, -0.1, 0],
+                    bounds=([t_dense_smo2.min(), t_dense_smo2.min(), -np.inf, -np.inf, -np.inf, -np.inf],
+                            [t_dense_smo2.max(), t_dense_smo2.max(), np.inf, np.inf, np.inf, np.inf]),
+                    maxfev=10000
+                )
                 popt_seg = popt
                 t_breaks = sorted([popt[0], popt[1]])
                 th1_t, th2_t = t_breaks[0], t_breaks[1]
                 th1_s = time_to_speed(th1_t, start_speed, increment, duration)
                 th2_s = time_to_speed(th2_t, start_speed, increment, duration)
-            except:
+            except Exception:
                 th1_t, th2_t, th1_s, th2_s = np.nan, np.nan, np.nan, np.nan
 
             t_min_common = max(t_fat_raw.min(), t_smo2_raw.min())
             t_max_common = min(t_fat_raw.max(), t_smo2_raw.max())
             
-            # UPGRADE: 500 perfectly matched points for Causality matrices
             t_common_dense = np.linspace(t_min_common, t_max_common, 500)
             fat_interp = fat_model_func(t_common_dense)
             smo2_interp = poly_smo2(t_common_dense)
@@ -464,24 +793,28 @@ async def run_analysis(event):
             f_skew, f_kurt = skew(fat_interp), kurtosis(fat_interp)
             s_skew, s_kurt = skew(smo2_interp), kurtosis(smo2_interp)
             
-            try:
-                cross_corr, _ = pearsonr(fat_interp, smo2_interp)
-            except:
-                cross_corr = np.nan
+            # --- F. Bidirectional Granger Causality (Step 1: Uniform 5s Grid; Step 2: Polynomial Detrending) ---
+            dt_sync = 5.0
+            if (t_max_common - t_min_common) >= (dt_sync * 10):
+                t_common_grid = np.arange(t_min_common, t_max_common + 1e-9, dt_sync)
+                fat_emp_grid = np.interp(t_common_grid, t_fat_raw, y_fat_smooth)
+                smo2_emp_grid = np.interp(t_common_grid, t_smo2_raw, y_smo2_smooth)
                 
-            try:
-                gc_data = np.column_stack((fat_interp, smo2_interp))
-                gc_res = grangercausalitytests(gc_data, maxlag=[3], verbose=False)
-                granger_p = gc_res[1][0]['ssr_ftest'][1]
-            except:
-                granger_p = np.nan
+                fat_detrended = fat_emp_grid - fat_model_func(t_common_grid)
+                smo2_detrended = smo2_emp_grid - poly_smo2(t_common_grid)
+                
+                gc_r_smo2_to_fat, gc_p_smo2_to_fat = compute_granger_causality(fat_detrended, smo2_detrended, lag=granger_lag)
+                gc_r_fat_to_smo2, gc_p_fat_to_smo2 = compute_granger_causality(smo2_detrended, fat_detrended, lag=granger_lag)
+            else:
+                gc_r_smo2_to_fat, gc_p_smo2_to_fat = np.nan, np.nan
+                gc_r_fat_to_smo2, gc_p_fat_to_smo2 = np.nan, np.nan
 
             fat_stage_drops = len(fat_stage_t_rejected)
             total_fat_drops = f"{fat_drops} (Raw) | {fat_stage_drops} (Stg)"
 
             results.append({
                 "Subject": f"⚠️ {subj}" if poor_fit else subj,
-                "Status": "POOR FIT" if poor_fit else "Valid",
+                "Status": status_label,
                 "FAT Outliers": total_fat_drops,
                 "SmO2 Outliers": f"{smo2_drops}",
                 "FAT R²": f"{fat_adj_r2:.2f}",
@@ -492,31 +825,35 @@ async def run_analysis(event):
                 "FAT Kurt": f"{f_kurt:.2f}",
                 "SmO2 Skew": f"{s_skew:.2f}",
                 "SmO2 Kurt": f"{s_kurt:.2f}",
-                "Sync(r)": f"{cross_corr:.3f}",
-                "Granger(p)": f"{granger_p:.3f}",
+                f"GC SmO2→FAT (r, L{granger_lag})": f"{gc_r_smo2_to_fat:.3f}" if not np.isnan(gc_r_smo2_to_fat) else "N/A",
+                f"GC SmO2→FAT (p, L{granger_lag})": f"{gc_p_smo2_to_fat:.3f}" if not np.isnan(gc_p_smo2_to_fat) else "N/A",
+                f"GC FAT→SmO2 (r, L{granger_lag})": f"{gc_r_fat_to_smo2:.3f}" if not np.isnan(gc_r_fat_to_smo2) else "N/A",
+                f"GC FAT→SmO2 (p, L{granger_lag})": f"{gc_p_fat_to_smo2:.3f}" if not np.isnan(gc_p_fat_to_smo2) else "N/A",
                 "MFO Mod": f"{mfo_modeled:.2f}" if not poor_fit else "N/A",
-                "FATmax(Load)": f"{fatmax_s:.2f}" if not poor_fit else "N/A",
-                "FATmin(Load)": f"{fatmin_s:.2f}" if not poor_fit else "N/A",
+                f"FATmax ({unit_short})": f"{fatmax_s:.2f}" if not poor_fit else "N/A",
+                f"FATmin ({unit_short})": f"{fatmin_s:.2f}" if (not poor_fit and not np.isnan(fatmin_s)) else "NaN",
                 "SmO2 Peak (%)": f"{smo2_peak_mod:.1f}" if not poor_fit else "N/A",
                 "SmO2 Nadir (%)": f"{smo2_nadir_mod:.1f}" if not poor_fit else "N/A",
-                "Th1(Load)": f"{th1_s:.2f}" if not np.isnan(th1_s) else "N/A",
-                "Th2(Load)": f"{th2_s:.2f}" if not np.isnan(th2_s) else "N/A",
-                "POOR_FIT_FLAG": poor_fit 
+                f"Th1 ({unit_short})": f"{th1_s:.2f}" if not np.isnan(th1_s) else "N/A",
+                f"Th2 ({unit_short})": f"{th2_s:.2f}" if not np.isnan(th2_s) else "N/A",
+                "POOR_FIT_FLAG": poor_fit
             })
             
-            if not poor_fit:
-                if not group_subjs_list or subj in group_subjs_list:
-                    valid_group_models.append({
-                        'fat_func': fat_model_func, 
-                        'poly_smo2': poly_smo2,
-                        'max_t': max(t_fat_raw)
-                    })
+            # Cache analyzed model for interactive Cohort Graph subject selection
+            analyzed_models.append({
+                'subj': subj,
+                'poor_fit': poor_fit,
+                'fat_func': fat_model_func,
+                'poly_smo2': poly_smo2,
+                'min_t': float(t_min_common),
+                'max_t': float(t_max_common)
+            })
             
             # --- INDIVIDUAL PLOTS ---
             fig, ax1 = plt.subplots(figsize=(8, 4))
             
             if poor_fit:
-                ax1.text(0.5, 0.5, 'POOR FIT DETECTED', 
+                ax1.text(0.5, 0.5, 'POOR FIT DETECTED',
                          horizontalalignment='center', verticalalignment='center',
                          transform=ax1.transAxes, fontsize=18, color='red', alpha=0.3, fontweight='bold')
             
@@ -525,7 +862,7 @@ async def run_analysis(event):
             ax1.set_ylabel('Fat Oxidation (g/min)', color=color, fontweight='bold')
             
             if not poor_fit and not np.isnan(z_start_t) and not np.isnan(z_end_t):
-                 ax1.axvspan(z_start_t, z_end_t, color=color, alpha=0.1, label="FATmax Zone")
+                ax1.axvspan(z_start_t, z_end_t, color=color, alpha=0.1, label="FATmax Zone")
                 
             if not hide_raw:
                 ax1.scatter(t_fat_raw, y_fat_smooth, color=color, alpha=0.2, s=20, label="Hampel Filtered Raw")
@@ -540,11 +877,12 @@ async def run_analysis(event):
             ax1.plot(t_dense_fat, fat_dense, color=color, linewidth=3, zorder=11, label="Robust Poly-2 FATox")
             
             if not poor_fit:
-                ax1.axvline(fatmax_t, color=color, linestyle='--', alpha=0.8, linewidth=2)
-                ax1.axvline(fatmin_t, color=color, linestyle=':', alpha=0.8, linewidth=2)
+                ax1.axvline(fatmax_t, color=color, linestyle='--', alpha=0.8, linewidth=2, label="FATmax")
+                if not np.isnan(fatmin_t):
+                    ax1.axvline(fatmin_t, color=color, linestyle=':', alpha=0.8, linewidth=2, label="FATmin (0 g/min)")
             ax1.tick_params(axis='y', labelcolor=color)
             
-            ax2 = ax1.twinx()  
+            ax2 = ax1.twinx()
             color2 = '#0dcaf0'
             ax2.set_ylabel('SmO2 (%)', color=color2, fontweight='bold')
             
@@ -559,8 +897,10 @@ async def run_analysis(event):
 
             ax2.plot(t_dense_smo2, smo2_dense, color=color2, linewidth=3, zorder=11, label="Robust Poly-3 SmO2")
             
-            if not np.isnan(th1_t): ax2.axvline(th1_t, color='blue', linestyle='-.', linewidth=2, label=f"Th1")
-            if not np.isnan(th2_t): ax2.axvline(th2_t, color='midnightblue', linestyle='-.', linewidth=2, label=f"Th2")
+            if not np.isnan(th1_t):
+                ax2.axvline(th1_t, color='blue', linestyle='-.', linewidth=2, label="Th1")
+            if not np.isnan(th2_t):
+                ax2.axvline(th2_t, color='midnightblue', linestyle='-.', linewidth=2, label="Th2")
                 
             ax2.tick_params(axis='y', labelcolor=color2)
             
@@ -580,55 +920,41 @@ async def run_analysis(event):
             border_style = "border: 3px solid red;" if poor_fit else ""
             plot_html += f"<div class='plot-card' style='{border_style}'><img src='data:image/png;base64,{img_str}'></div>"
 
-        # --- GROUP PLOT (Load-Based) ---
-        group_plot_html = ""
-        if len(valid_group_models) > 0:
-            max_global_s = max([time_to_speed(m['max_t'], start_speed, increment, duration) for m in valid_group_models])
-            global_s = np.linspace(start_speed, max_global_s, 500)
-            
-            group_fat = []
-            group_smo2 = []
-            
-            for m in valid_group_models:
-                eval_t = speed_to_time(global_s, start_speed, increment, duration)
-                
-                f_curve = m['fat_func'](eval_t)
-                s_curve = m['poly_smo2'](eval_t)
-                
-                f_curve[eval_t > m['max_t']] = np.nan
-                s_curve[eval_t > m['max_t']] = np.nan
-                
-                group_fat.append(f_curve)
-                group_smo2.append(s_curve)
-                
-            mean_fat = np.nanmean(group_fat, axis=0)
-            std_fat = np.nanstd(group_fat, axis=0)
-            mean_smo2 = np.nanmean(group_smo2, axis=0)
-            std_smo2 = np.nanstd(group_smo2, axis=0)
-            
-            fig_grp, ax_g1 = plt.subplots(figsize=(10, 5))
-            ax_g1.set_xlabel('Load (Speed / Watts)', fontweight='bold')
-            ax_g1.set_ylabel('Fat oxidation (g/min)', color='#d63384', fontweight='bold')
-            ax_g1.plot(global_s, mean_fat, color='#d63384', linewidth=4, label=f"Cohort Mean FATox (n={len(valid_group_models)})")
-            ax_g1.fill_between(global_s, mean_fat - std_fat, mean_fat + std_fat, color='#d63384', alpha=0.15)
-            ax_g1.tick_params(axis='y', labelcolor='#d63384')
-            
-            ax_g2 = ax_g1.twinx()
-            ax_g2.set_ylabel('SmO2 (%)', color='#0dcaf0', fontweight='bold')
-            ax_g2.plot(global_s, mean_smo2, color='#0dcaf0', linewidth=4, label=f"Cohort Mean SmO2")
-            ax_g2.fill_between(global_s, mean_smo2 - std_smo2, mean_smo2 + std_smo2, color='#0dcaf0', alpha=0.15)
-            ax_g2.tick_params(axis='y', labelcolor='#0dcaf0')
-            
-            plt.title(f"Cohort Aggregate Kinetics (n={len(valid_group_models)})", fontweight='bold', fontsize=14)
-            fig_grp.tight_layout()
-            
-            buf_grp = io.BytesIO()
-            plt.savefig(buf_grp, format='png', dpi=150)
-            buf_grp.seek(0)
-            img_grp_str = base64.b64encode(buf_grp.read()).decode('utf-8')
-            plt.close(fig_grp)
-            
-            group_plot_html = f"<div class='text-center'><img src='data:image/png;base64,{img_grp_str}' style='max-width:100%; border-radius:8px;'></div>"
+        # Update global cache & build interactive Cohort Subject Selector pills
+        ANALYZED_CACHE["models"] = analyzed_models
+        ANALYZED_CACHE["start_speed"] = start_speed
+        ANALYZED_CACHE["increment"] = increment
+        ANALYZED_CACHE["duration"] = duration
+        ANALYZED_CACHE["workload_label"] = workload_label
+        ANALYZED_CACHE["unit_short"] = unit_short
+        ANALYZED_CACHE["rel_peak_label"] = rel_peak_label
+
+        pills_container = js.document.getElementById("cohort_subject_pills")
+        pills_html = ""
+        for m in analyzed_models:
+            s_id = m['subj']
+            is_poor = m['poor_fit']
+            if group_subjs_list:
+                is_checked = s_id in group_subjs_list
+            else:
+                is_checked = not is_poor
+            checked_attr = "checked" if is_checked else ""
+            pill_cls = "subj-pill poor-pill" if is_poor else "subj-pill"
+            badge_tag = " <small>(POOR FIT)</small>" if is_poor else " <small class='text-success'>(Valid)</small>"
+            pills_html += (
+                f"<label class='{pill_cls}'>"
+                f"<input type='checkbox' class='cohort-subj-cb form-check-input m-0' value='{s_id}' {checked_attr}>"
+                f"<span>{s_id}{badge_tag}</span>"
+                f"</label>"
+            )
+        pills_container.innerHTML = pills_html
+
+        change_proxy = create_proxy(render_cohort_plot)
+        for cb in js.document.querySelectorAll(".cohort-subj-cb"):
+            cb.addEventListener("change", change_proxy)
+
+        js.document.getElementById("cohort_selector_panel").style.display = "block" if len(analyzed_models) > 0 else "none"
+        render_cohort_plot()
         
         # Render Table
         res_df = pd.DataFrame(results)
@@ -651,15 +977,14 @@ async def run_analysis(event):
             table_html += f"<tr{row_class}>"
             for col in display_cols:
                 val = row[col]
-                if str(val) == "N/A":
-                    table_html += f"<td style='color:lightgrey;'>{val}</td>"
+                if str(val) in ("N/A", "NaN"):
+                    table_html += f"<td style='color:#adb5bd; font-style:italic;'>{val}</td>"
                 else:
                     table_html += f"<td>{val}</td>"
             table_html += "</tr>"
         table_html += "</tbody>"
         
         js.document.getElementById("results_table").innerHTML = table_html
-        js.document.getElementById("group_plot_container").innerHTML = group_plot_html
         js.document.getElementById("plots_container").innerHTML = plot_html
         
         js.document.getElementById("loader").style.display = "none"
@@ -670,6 +995,9 @@ async def run_analysis(event):
         js.alert(f"An error occurred during processing: {str(e)}")
 
 js.document.getElementById("btn_run").addEventListener("click", create_proxy(run_analysis))
+js.document.getElementById("btn_cohort_valid").addEventListener("click", create_proxy(lambda e: set_cohort_selection_mode("valid")))
+js.document.getElementById("btn_cohort_all").addEventListener("click", create_proxy(lambda e: set_cohort_selection_mode("all")))
+js.document.getElementById("btn_cohort_none").addEventListener("click", create_proxy(lambda e: set_cohort_selection_mode("none")))
 </script>
 
 </body>
